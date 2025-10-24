@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Age Calculator - उम्र कैलकुलेटर</title>
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#ffffff; --accent:#2563eb; --muted:#6b7280;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:linear-gradient(180deg,var(--bg),#eef2ff 60%); color:#0f172a;
+      display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px;
+    }
+    .wrap{
+      width:100%; max-width:920px;
+    }
+    header{
+      text-align:center; margin-bottom:18px;
+    }
+    header h1{margin:0; font-size:1.25rem}
+    header p{margin:6px 0 0; color:var(--muted); font-size:0.95rem}
+    .card{
+      background:var(--card); border-radius:14px; box-shadow:0 8px 24px rgba(12,18,39,0.08);
+      padding:18px; display:grid; gap:14px; grid-template-columns: 1fr 380px;
+    }
+    @media (max-width:880px){
+      .card{grid-template-columns:1fr; padding:16px}
+    }
+    .form{display:grid; gap:12px;}
+    label{display:block; font-size:0.9rem; margin-bottom:6px; color:#0f172a;}
+    input[type="date"], input[type="number"], select {
+      width:100%; padding:10px 12px; border-radius:8px; border:1px solid #e6edf5;
+      background:#fff; font-size:1rem;
+    }
+    .note{font-size:0.85rem; color:var(--muted)}
+    .controls{display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;}
+    button{
+      padding:10px 14px; border-radius:10px; border:0; cursor:pointer; font-weight:600;
+      background:var(--accent); color:#fff;
+      box-shadow: 0 6px 18px rgba(37,99,235,0.16);
+    }
+    button.secondary{
+      background:transparent; color:var(--accent); border:1px solid rgba(37,99,235,0.12);
+      box-shadow:none; font-weight:600;
+    }
+    .result{
+      background: linear-gradient(180deg, rgba(37,99,235,0.03), rgba(37,99,235,0.01));
+      border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:10px;
+      min-height:220px; align-items:stretch;
+    }
+    .kpi{display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid #eef2ff}
+    .kpi strong{font-size:1.05rem}
+    .small{font-size:0.85rem; color:var(--muted)}
+    .breakdown{margin-top:8px; font-size:0.9rem}
+    .breakdown table{width:100%; border-collapse:collapse}
+    .breakdown td{padding:6px 4px;}
+    .actions{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap}
+    .copy{
+      padding:8px 10px; border-radius:8px; background:transparent; border:1px dashed #cbd5e1; cursor:pointer; font-size:0.9rem;
+    }
+    footer{margin-top:12px; text-align:center; color:var(--muted); font-size:0.85rem}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main">
+    <header>
+      <h1>उम्र कैलकुलेटर (Age Calculator)</h1>
+      <p>जन्म तिथि देकर आपकी वर्तमान उम्र (Years, Months, Days), जन्मदिन तक बाकी दिन और अगले जन्मदिन की तारीख देखें।</p>
+    </header>
+
+    <section class="card" aria-labelledby="age-title">
+      <div class="form" id="age-form" aria-live="polite">
+        <div>
+          <label for="dob">जन्म तिथि (Date of Birth)</label>
+          <input id="dob" type="date" aria-describedby="dob-note" />
+          <div id="dob-note" class="note">दिन/महीना/साल चुनें — उदाहरण: 1990-01-15</div>
+        </div>
+
+        <div class="row" style="display:flex;gap:12px;">
+          <div style="flex:1">
+            <label for="asOf">किस तिथि पर उम्र देखें (As of)</label>
+            <input id="asOf" type="date" />
+            <div class="note">खाली छोड़ें तो आज की तारीख उपयोग होगी।</div>
+          </div>
+          <div style="width:160px;">
+            <label for="precision">परिणाम दिखाना (Precision)</label>
+            <select id="precision" aria-label="Precision">
+              <option value="ymd">Years, Months, Days</option>
+              <option value="ym">Years, Months</option>
+              <option value="years">Only Years (decimal)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="controls">
+            <button id="calcAge">गणना करें (Calculate)</button>
+            <button id="reset" type="button" class="secondary">रीसेट (Reset)</button>
+            <button id="example" type="button" class="secondary">उदाहरण भरें (Example)</button>
+          </div>
+        </div>
+
+        <div class="small">नोट: परिणाम आपके डिवाइस की स्थानीय तिथि/समय के अनुसार निकलेगा।</div>
+      </div>
+
+      <aside class="result" aria-labelledby="results-title">
+        <div id="results-title" style="font-weight:700">परिणाम (Results)</div>
+
+        <div class="kpi">
+          <div>
+            <div class="muted">वर्तमान उम्र</div>
+            <strong id="ageStr">—</strong>
+          </div>
+          <div class="small muted">Years / Months / Days</div>
+        </div>
+
+        <div class="kpi">
+          <div>
+            <div class="muted">कुल दिन (Total days lived)</div>
+            <strong id="totalDays">—</strong>
+          </div>
+          <div class="small muted">दिनों में</div>
+        </div>
+
+        <div class="kpi">
+          <div>
+            <div class="muted">अगला जन्मदिन</div>
+            <strong id="nextBday">—</strong>
+          </div>
+          <div class="small muted">और कितने दिन बचे</div>
+        </div>
+
+        <div class="breakdown" id="breakdown" aria-live="polite">
+          <!-- details here -->
+        </div>
+
+        <div class="actions">
+          <button id="copyResult" class="copy" title="Copy summary to clipboard">परिणाम कॉपी करें</button>
+          <button id="downloadCSV" class="copy" title="Download values as CSV">CSV डाउनलोड</button>
+        </div>
+      </aside>
+    </section>
+
+    <footer>उम्र कैलकुलेटर • Designed for quick checks</footer>
+  </div>
+
+  <script>
+    // Utility: format date to readable string
+    function formatDateISO(d){
+      if (!(d instanceof Date) || isNaN(d)) return '—';
+      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+    function formatLong(d){
+      if (!(d instanceof Date) || isNaN(d)) return '—';
+      return d.toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+    }
+
+    // Parse an input date string (yyyy-mm-dd) to Date at local midnight
+    function parseDateLocal(s){
+      if (!s) return null;
+      const parts = s.split('-').map(Number);
+      if (parts.length !== 3) return null;
+      const [y,m,d] = parts;
+      // Create local date at midnight
+      return new Date(y, m-1, d);
+    }
+
+    // Calculate age difference in years, months, days between birth and asOf
+    function calcYMD(birth, asOf){
+      if (!(birth instanceof Date) || !(asOf instanceof Date)) return null;
+      if (asOf < birth) return null;
+
+      let y = asOf.getFullYear() - birth.getFullYear();
+      let m = asOf.getMonth() - birth.getMonth();
+      let d = asOf.getDate() - birth.getDate();
+
+      if (d < 0){
+        // borrow days from previous month
+        const prevMonth = new Date(asOf.getFullYear(), asOf.getMonth(), 0); // last day of previous month
+        d += prevMonth.getDate();
+        m -= 1;
+      }
+      if (m < 0){
+        m += 12;
+        y -= 1;
+      }
+      return { years: y, months: m, days: d };
+    }
+
+    function daysBetween(a,b){
+      // normalize times to midday to avoid DST edge cases
+      const A = new Date(a.getFullYear(), a.getMonth(), a.getDate(), 12,0,0);
+      const B = new Date(b.getFullYear(), b.getMonth(), b.getDate(), 12,0,0);
+      const msPerDay = 24*60*60*1000;
+      return Math.round((B - A) / msPerDay);
+    }
+
+    function nextBirthdayAfter(birth, fromDate){
+      // next birthday year
+      let year = fromDate.getFullYear();
+      const candidate = new Date(year, birth.getMonth(), birth.getDate());
+      if (candidate < fromDate || (candidate.getFullYear() === fromDate.getFullYear() && candidate.getMonth() === fromDate.getMonth() && candidate.getDate() === fromDate.getDate() && fromDate.getHours()>0)){
+        year += 1;
+      }
+      return new Date(year, birth.getMonth(), birth.getDate());
+    }
+
+    function calculate(){
+      const dobStr = document.getElementById('dob').value;
+      const asOfStr = document.getElementById('asOf').value;
+      const precision = document.getElementById('precision').value;
+
+      const dob = parseDateLocal(dobStr);
+      const today = asOfStr ? parseDateLocal(asOfStr) : new Date(); // uses local current date/time if empty
+
+      const resAge = dob && today ? calcYMD(dob, today) : null;
+
+      if (!dob){
+        alert('कृपया मान्य जन्म तिथि चुनें।');
+        return;
+      }
+      if (today < dob){
+        alert('As-of तारीख या आज की तारीख जन्म तिथि से पहले है — कृपया जाँच करें।');
+        return;
+      }
+
+      // Prepare displays
+      let ageText = '—';
+      if (precision === 'ymd' && resAge){
+        ageText = `${resAge.years} वर्ष, ${resAge.months} महीने, ${resAge.days} दिन`;
+      } else if (precision === 'ym' && resAge){
+        ageText = `${resAge.years} वर्ष, ${resAge.months} महीने`;
+      } else if (precision === 'years' && resAge){
+        // decimal years with 2 decimals: years + (months/12) + (days/365)
+        const decimalYears = resAge.years + (resAge.months / 12) + (resAge.days / 365);
+        ageText = decimalYears.toFixed(4) + ' वर्ष';
+      }
+
+      // total days lived
+      const totalDays = daysBetween(dob, today);
+
+      // next birthday info
+      const nextBday = nextBirthdayAfter(dob, today);
+      const daysUntil = daysBetween(today, nextBday);
+
+      // Update UI
+      document.getElementById('ageStr').textContent = ageText;
+      document.getElementById('totalDays').textContent = (totalDays >= 0 ? totalDays.toLocaleString() : '—') + ' days';
+      document.getElementById('nextBday').textContent = formatDateISO(nextBday) + ' (' + daysUntil + ' days)';
+
+      const breakdown = document.getElementById('breakdown');
+      breakdown.innerHTML = `
+        <table>
+          <tr><td>जन्म तिथि (DOB)</td><td style="text-align:right">${formatLong(dob)} (${formatDateISO(dob)})</td></tr>
+          <tr><td>As of तारीख</td><td style="text-align:right">${formatLong(today)} (${formatDateISO(today)})</td></tr>
+          <tr><td>वर्तमान उम्र</td><td style="text-align:right">${ageText}</td></tr>
+          <tr><td>कुल दिन जिए</td><td style="text-align:right">${totalDays.toLocaleString()} days</td></tr>
+          <tr><td>अगला जन्मदिन</td><td style="text-align:right">${formatLong(nextBday)} — ${daysUntil} दिन बचे</td></tr>
+          <tr><td>जन्मदिन का दिन</td><td style="text-align:right">${dob.toLocaleDateString(undefined,{weekday:'long'})}</td></tr>
+        </table>
+      `;
+    }
+
+    // Bind events
+    document.getElementById('calcAge').addEventListener('click', function(e){
+      e.preventDefault();
+      calculate();
+    });
+
+    document.getElementById('reset').addEventListener('click', function(){
+      document.getElementById('dob').value = '';
+      document.getElementById('asOf').value = '';
+      document.getElementById('precision').value = 'ymd';
+      document.getElementById('ageStr').textContent = '—';
+      document.getElementById('totalDays').textContent = '—';
+      document.getElementById('nextBday').textContent = '—';
+      document.getElementById('breakdown').innerHTML = '';
+    });
+
+    document.getElementById('example').addEventListener('click', function(){
+      // Example DOB: 1990-01-15
+      document.getElementById('dob').value = '1990-01-15';
+      document.getElementById('asOf').value = '';
+      document.getElementById('precision').value = 'ymd';
+      calculate();
+    });
+
+    document.getElementById('copyResult').addEventListener('click', async function(){
+      const dob = document.getElementById('dob').value || '—';
+      const asOf = document.getElementById('asOf').value || 'today';
+      const age = document.getElementById('ageStr').textContent || '—';
+      const totalDays = document.getElementById('totalDays').textContent || '—';
+      const next = document.getElementById('nextBday').textContent || '—';
+      const text = `DOB: ${dob}\nAs of: ${asOf}\nAge: ${age}\nTotal days lived: ${totalDays}\nNext birthday: ${next}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        alert('परिणाम क्लिपबोर्ड पर कॉपी कर दिया गया।');
+      } catch (err) {
+        alert('क्लिपबोर्ड एक्सेस नहीं हुआ — मैन्युअली कॉपी करें:\n\n' + text);
+      }
+    });
+
+    document.getElementById('downloadCSV').addEventListener('click', function(){
+      const dob = document.getElementById('dob').value || '';
+      const asOf = document.getElementById('asOf').value || '';
+      const age = document.getElementById('ageStr').textContent || '';
+      const totalDays = document.getElementById('totalDays').textContent || '';
+      const next = document.getElementById('nextBday').textContent || '';
+
+      const csv = [
+        ['DOB', dob],
+        ['As of', asOf],
+        ['Age', age],
+        ['Total days lived', totalDays],
+        ['Next birthday', next]
+      ].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'age-summary.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Auto-run example on load (optional)
+    // document.getElementById('example').click();
+  </script>
+</body>
+</html>
